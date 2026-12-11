@@ -33,7 +33,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state.json trades.csv equity.csv 2>/dev/null || true
+          # git add -A, not a file list: naming trades.csv before the first trade exists made git
+          # refuse to save anything, so every run started over (found Dec 11 2026).
+          git add -A
           git diff --cached --quiet || git commit -m "Paper account update"
           git push
 
