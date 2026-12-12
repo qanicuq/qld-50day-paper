@@ -27,6 +27,7 @@ jobs:
       - name: Run bot
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
         run: python bot.py
 
       - name: Save paper account

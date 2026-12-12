@@ -10,7 +10,7 @@ import json
 import os
 import sys
 import urllib.request
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 SYMBOL = "QLD"
@@ -23,7 +23,40 @@ TRADES = os.path.join(HERE, "trades.csv")
 EQUITY = os.path.join(HERE, "equity.csv")
 
 
+def fetch_fmp():
+    """Same as fetch_yahoo, from FMP (split-adjusted, not dividend-adjusted, like Yahoo's chart). None when there
+    is no FMP_API_KEY, FMP fails, or FMP's newest day is over a week old. The key goes in a header, never the URL."""
+    key = os.environ.get("FMP_API_KEY")
+    if not key:
+        return None
+    start = (date.today() - timedelta(days=370)).isoformat()
+    url = (f"https://financialmodelingprep.com/stable/historical-price-eod/full?symbol={SYMBOL}&from={start}")
+    req = urllib.request.Request(url, headers={"apikey": key, "User-Agent": "Mozilla/5.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = json.load(r)
+        rows = sorted((str(x["date"])[:10], float(x["open"]), float(x["close"])) for x in data
+                      if x.get("open") and x.get("close") and x["open"] > 0 and x["close"] > 0)
+    except Exception as e:
+        print(f"FMP failed ({type(e).__name__}); using Yahoo")
+        return None
+    if not rows or (date.today() - date.fromisoformat(rows[-1][0])).days > 7:
+        print("FMP gave no recent prices; using Yahoo")
+        return None
+    return rows
+
+
 def fetch_daily():
+    """FMP first, Yahoo only as the backup (Dec 2026)."""
+    rows = fetch_fmp()
+    if rows:
+        print("Prices: FMP")
+        return rows
+    print("Prices: Yahoo (backup)")
+    return fetch_yahoo()
+
+
+def fetch_yahoo():
     """Return [(date 'YYYY-MM-DD', open, close)] oldest first, split-adjusted."""
     url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{SYMBOL}"
            "?range=1y&interval=1d")
@@ -149,7 +182,7 @@ def run(rows):
 def main():
     rows = fetch_daily()
     if len(rows) < SMA_DAYS:
-        raise SystemExit(f"Only {len(rows)} daily bars from Yahoo; need {SMA_DAYS}.")
+        raise SystemExit(f"Only {len(rows)} daily bars; need {SMA_DAYS}.")
     # Skip today's bar if the run happens before the market has closed.
     now_ny = datetime.now(ZoneInfo("America/New_York"))
     if rows[-1][0] == now_ny.strftime("%Y-%m-%d") and now_ny.hour < 16:
