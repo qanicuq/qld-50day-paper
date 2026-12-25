@@ -2,6 +2,6 @@
   "cash": 10000.0,
   "shares": 0.0,
   "holding": false,
-  "pending": null,
-  "last_date": "2026-12-23"
+  "pending": "BUY",
+  "last_date": "2026-12-24"
 }
