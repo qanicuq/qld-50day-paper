@@ -1,8 +1,8 @@
 {
-  "cash": 0.0,
-  "shares": 130.30106086172313,
-  "holding": true,
-  "pending": "SELL",
-  "last_date": "2026-12-29",
+  "cash": 9998.606299853023,
+  "shares": 0.0,
+  "holding": false,
+  "pending": null,
+  "last_date": "2026-12-30",
   "buy_price": 76.745346
 }
